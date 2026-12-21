@@ -1,0 +1,117 @@
+﻿@page "/sketchbooks/add"
+@rendermode InteractiveServer
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+<header class="app-header">
+    <div class="header-container">
+        <a href="sketchbooks" class="btn-menu text-decoration-none">&larr; Назад</a>
+        <div class="brand-title"><span>Artfolio</span></div>
+        <a href="profile" class="btn-profile text-decoration-none">Профиль</a>
+    </div>
+</header>
+
+<main class="container flex-grow-1 d-flex justify-content-center align-items-center py-4">
+    <div class="add-card">
+        <h2 class="fs-4 fw-bold mb-4 text-center">Новый скетчбук</h2>
+
+        <form @onsubmit="SaveSketchbook">
+            <div class="form-group mb-3">
+                <label for="coverFile" class="form-label small fw-bold">Обложка скетчбука</label>
+                <InputFile class="form-control" id="coverFile" OnChange="HandleFileSelected" accept="image/*" required />
+            </div>
+
+            <div class="form-group mb-3">
+                <label for="bookTitle" class="form-label small fw-bold">Название скетчбука</label>
+                <input type="text" class="form-control" id="bookTitle" placeholder="Введите название" @bind="title" required />
+            </div>
+
+            <div class="form-group mb-3">
+                <label for="bookDate" class="form-label small fw-bold">Дата создания</label>
+                <input type="date" class="form-control" id="bookDate" @bind="createdAt" required />
+            </div>
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger p-2 small mb-3 text-center">@errorMessage</div>
+            }
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-submit flex-grow-1 py-2 rounded-pill" disabled="@isSaving">
+                    @(isSaving ? "Создание..." : "Создать скетчбук")
+                </button>
+                <a href="sketchbooks" class="btn btn-cancel py-2 px-4 rounded-pill text-decoration-none">Отмена</a>
+            </div>
+        </form>
+    </div>
+</main>
+
+@code {
+    private string title = "";
+    private DateTime createdAt = DateTime.Now;
+
+    private string fileName = "";
+    private string fileBase64 = "";
+
+    private string errorMessage = "";
+    private bool isSaving = false;
+
+    private async Task HandleFileSelected(InputFileChangeEventArgs e)
+    {
+        errorMessage = "";
+        var file = e.File;
+        if (file != null)
+        {
+            long maxFileSize = 1024 * 1024 * 10;
+            if (file.Size > maxFileSize)
+            {
+                errorMessage = "Файл слишком большой. Выберите картинку до 10 МБ.";
+                return;
+            }
+
+            fileName = file.Name;
+
+            using var stream = file.OpenReadStream(maxFileSize);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            fileBase64 = Convert.ToBase64String(ms.ToArray());
+        }
+    }
+
+    private async Task SaveSketchbook()
+    {
+        if (string.IsNullOrEmpty(fileBase64))
+        {
+            errorMessage = "Пожалуйста, выберите картинку для обложки!";
+            return;
+        }
+
+        isSaving = true;
+        errorMessage = "";
+
+        var savedEmail = await JS.InvokeAsync<string>("localStorage.getItem", "artfolio-email") ?? "";
+
+        var newBook = new
+        {
+            UserEmail = savedEmail,
+            Title = title,
+            CreatedAt = createdAt,
+            FileName = fileName,
+            FileBase64 = fileBase64
+        };
+
+        var response = await Http.PostAsJsonAsync("api/sketchbooks", newBook);
+        isSaving = false;
+
+        if (response.IsSuccessStatusCode)
+        {
+            Navigation.NavigateTo("/sketchbooks");
+        }
+        else
+        {
+            var serverError = await response.Content.ReadAsStringAsync();
+            errorMessage = $"Ошибка сервера: {serverError}";
+        }
+    }
+}

@@ -1,0 +1,91 @@
+﻿body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: system-ui, -apple-system, sans-serif;
+    padding: 20px;
+}
+
+.auth-box {
+    background-color: #ffffff;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    width: 100%;
+    max-width: 400px;
+}
+
+.auth-logo {
+    font-weight: 700;
+    color: #212529;
+    margin-bottom: 0.25rem;
+}
+
+.auth-title {
+    font-size: 1.25rem;
+    color: #6c757d;
+    margin-bottom: 1.5rem;
+}
+
+.field-block {
+    margin-bottom: 15px;
+    text-align: left;
+}
+
+.field-block .form-label {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #6c757d;
+}
+
+.forgot-block {
+    text-align: right;
+    margin-bottom: 1.5rem;
+}
+
+.forgot-link {
+    color: #6c757d;
+    text-decoration: none;
+    font-size: 0.875rem;
+}
+
+.btn-submit {
+    background-color: #fbff96;
+    border-color: #fbff96;
+    color: #ffffff;
+    font-weight: 600;
+    width: 100%;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+    .btn-submit:hover {
+        background-color: #faa55a;
+        border-color: #faa55a;
+        color: #ffffff;
+    }
+
+.switch-block {
+    margin-top: 1rem;
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+
+.switch-link {
+    color: #db5375;
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.back-link {
+    color: #6c757d;
+    text-decoration: none;
+    font-size: 0.875rem;
+    display: inline-block;
+    margin-top: 1rem;
+}
+
+.back-link:hover {
+    color: #212529;
+}

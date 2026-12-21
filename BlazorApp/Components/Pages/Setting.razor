@@ -1,0 +1,147 @@
+﻿@page "/settings"
+@rendermode InteractiveServer
+@inject IJSRuntime JS
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<header class="app-header">
+  <div class="header-container">
+    <button class="btn-menu" type="button" data-bs-toggle="offcanvas" data-bs-target="#leftSidebar">
+      <svg xmlns="http://w3.org" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+        <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/>
+      </svg>
+    </button>
+    <div class="brand-title"><span>Artfolio</span></div>
+    <a href="profile" class="btn-profile text-decoration-none">Профиль</a>
+  </div>
+</header>
+
+<div class="offcanvas offcanvas-start text-dark" tabindex="-1" id="leftSidebar">
+  <div class="offcanvas-header border-bottom">
+    <h5 class="fw-bold m-0">Меню</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body">
+    <nav class="nav flex-column nav-pills gap-2">
+      <a class="nav-link text-start" href="menu">Главное</a>
+      <a class="nav-link text-start" href="pictures">Рисунки</a>
+      <a class="nav-link text-start" href="sketchbooks">Скетчбуки</a>
+      <a class="nav-link text-start" href="profile">Профиль</a>
+      <a class="nav-link active text-start" href="settings">Настройки</a>
+    </nav>
+  </div>
+</div>
+
+<Main class="container-fluid flex-grow-1 d-flex justify-content-center align-items-center py-4">
+  <div class="settings-card text-center">
+    <h3 class="fw-bold mb-4">Настройки профиля</h3>
+
+    <form @onsubmit="SaveChanges">
+      <div class="mb-3 text-start">
+        <label class="form-label small fw-bold text-muted">Логин:</label>
+        <input type="text" class="form-control" @bind="newLogin" required />
+      </div>
+
+      <div class="mb-4 text-start">
+        <label class="form-label small fw-bold text-muted">Электронная почта (Email):</label>
+        <input type="email" class="form-control" @bind="newEmail" required />
+      </div>
+      
+      @if (!string.IsNullOrEmpty(statusMessage))
+      {
+          <div class="alert @(isError ? "alert-danger" : "alert-success") p-2 small mb-3">@statusMessage</div>
+      }
+
+      <button type="submit" class="btn btn-save w-100 rounded-pill py-2 mb-3">Сохранить изменения</button>
+    </form>
+
+    <button type="button" class="btn btn-danger w-100 rounded-pill py-2 fw-bold" @onclick="LogoutUser">
+        Выйти из аккаунта
+    </button>
+  </div>
+</Main>
+
+@code {
+    private string oldLogin = "";
+    private string newLogin = "";
+    private string oldEmail = "";
+    private string newEmail = "";
+    private string statusMessage = "";
+    private bool isError = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var savedLogin = await JS.InvokeAsync<string>("localStorage.getItem", "artfolio-username");
+            var savedEmail = await JS.InvokeAsync<string>("localStorage.getItem", "artfolio-email");
+            
+            if (!string.IsNullOrEmpty(savedLogin))
+            {
+                oldLogin = savedLogin;
+                newLogin = savedLogin;
+            }
+            if (!string.IsNullOrEmpty(savedEmail)) 
+            {
+                oldEmail = savedEmail;
+                newEmail = savedEmail;
+            }
+            StateHasChanged();
+        }
+    }
+
+    private async Task SaveChanges()
+    {
+        statusMessage = "";
+        isError = false;
+
+        bool loginChanged = oldLogin != newLogin;
+        bool emailChanged = oldEmail != newEmail;
+
+        if (!loginChanged && !emailChanged)
+        {
+            statusMessage = "Вы ничего не изменили.";
+            return;
+        }
+
+        if (loginChanged)
+        {
+            var loginResp = await Http.PostAsJsonAsync("api/auth/change-login", new { Email = oldEmail, NewLogin = newLogin });
+            if (loginResp.IsSuccessStatusCode)
+            {
+                await JS.InvokeVoidAsync("localStorage.setItem", "artfolio-username", newLogin);
+                oldLogin = newLogin;
+            }
+            else
+            {
+                isError = true;
+                statusMessage = "Ошибка: этот логин уже занят или сервер недоступен.";
+                return;
+            }
+        }
+
+        if (emailChanged)
+        {
+            var emailResp = await Http.PostAsJsonAsync("api/auth/change-email", new { OldEmail = oldEmail, NewEmail = newEmail });
+            if (emailResp.IsSuccessStatusCode)
+            {
+                await JS.InvokeVoidAsync("localStorage.setItem", "artfolio-email", newEmail);
+                oldEmail = newEmail;
+            }
+            else
+            {
+                isError = true;
+                statusMessage = "Ошибка: эта почта уже занята другим пользователем.";
+                return;
+            }
+        }
+
+        statusMessage = "Данные успешно обновлены в базе данных!";
+    }
+
+    private async Task LogoutUser()
+    {
+        await JS.InvokeVoidAsync("localStorage.clear");
+        Navigation.NavigateTo("/");
+    }
+}

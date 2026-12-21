@@ -1,0 +1,23 @@
+﻿<div class="nav-scrollable">
+    <nav class="nav flex-column nav-pills p-2 gap-2">
+        <a class="nav-link text-start" href="index">Главное</a>
+        <a class="nav-link text-start" href="pictures">Рисунки</a>
+        <a class="nav-link text-start" href="sketchbooks">Скетчбуки</a>
+        <a class="nav-link text-start" href="profile">Профиль</a>
+        <a class="nav-link text-start" href="settings">Настройки</a>
+
+        <AuthorizeView Roles="Admin">
+            <Authorized>
+                <a class="nav-link text-start bg-danger text-white mt-3" href="admin/users">
+                    <svg xmlns="http://w3.org" width="16" height="16" fill="currentColor" class="bi bi-shield-lock me-2" viewBox="0 0 16 16">
+                      <path d="M5.338 1.59a61 61 0 0 0-2.837.856.481.481 0 0 0-.328.39c-.554 4.157.726 7.19 2.253 9.188a10.7 10.7 0 0 0 2.287 2.233c.346.244.652.42.893.533q.18.085.389.082c.21.003.418-.08.597-.165q.252-.12.597-.36a10.7 10.7 0 0 0 2.29-2.233c1.527-1.999 2.807-5.031 2.253-9.188a.48.48 0 0 0-.328-.39c-.651-.213-1.75-.56-2.837-.855C9.552 1.29 8.531 1.067 8 1.067c-.53 0-1.552.223-2.662.524zM8 .004c.635-1.257 1.721-.406 2.811-.195 1.16.225 2.285.559 3.004.793A1 1 0 0 1 15 1.587c.594 4.45-.845 7.761-2.515 9.944a12 12 0 0 1-2.553 2.503c-.371.263-.765.474-1.12.636A1 1 0 0 1 8 15a1 1 0 0 1-.812-.416c-.355-.162-.75-.373-1.12-.636a12 12 0 0 1-2.553-2.503C1.845 9.348.406 6.037 1 1.587a1 1 0 0 1 .685-.827c.719-.234 1.843-.568 3.003-.793C5.78-.2 6.865.108 8 .004z"/>
+                      <path d="M9.5 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0m-1.5 1.1a1 1 0 0 0-.753.344l-.799.96A1 1 0 0 0 6.201 10h3.598a1 1 0 0 0 .753-.344l-.799-.96A1 1 0 0 0 8 7.1z"/>
+                    </svg>
+                    Пользователи
+                </a>
+            </Authorized>
+        </AuthorizeView>
+    </nav>
+</div>
+
+@code {}

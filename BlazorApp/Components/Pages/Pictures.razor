@@ -1,0 +1,198 @@
+﻿@page "/pictures"
+@rendermode InteractiveServer
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+<header class="app-header">
+  <div class="header-container">
+    <button class="btn-menu" type="button" data-bs-toggle="offcanvas" data-bs-target="#leftSidebar">
+      <svg xmlns="http://w3.org" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+        <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/>
+      </svg>
+    </button>
+    
+    <div class="brand-title flex-column gap-0">
+      <span>Artfolio</span>
+      <span class="fs-6 text-uppercase fw-bold opacity-75">Мои рисунки</span>
+    </div>
+    
+    <a href="pictures/add" class="btn-profile text-decoration-none">Добавить</a>
+  </div>
+</header>
+
+<div class="offcanvas offcanvas-start text-dark" tabindex="-1" id="leftSidebar">
+  <div class="offcanvas-header border-bottom">
+    <h5 class="fw-bold m-0">Меню</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body">
+    <nav class="nav flex-column nav-pills gap-2">
+      <a class="nav-link text-start" href="menu">Главное</a>
+      <a class="nav-link active text-start" href="pictures">Рисунки</a>
+      <a class="nav-link text-start" href="sketchbooks">Скетчбуки</a>
+      <a class="nav-link text-start" href="profile">Профиль</a>
+      <a class="nav-link text-start" href="settings">Настройки</a>
+    </nav>
+  </div>
+</div>
+
+<main class="container py-4 flex-grow-1 position-relative">
+  
+  @if (!isViewerOpen)
+  {
+      <div>
+        @if (isLoading)
+        {
+            <div class="alert alert-light text-center">Загрузка ваших рисунков из базы данных...</div>
+        }
+        else if (pictures == null || pictures.Count == 0)
+        {
+            <div class="empty-box text-center mx-auto p-5">
+                <h4 class="fw-bold mb-2">Здесь пока пусто</h4>
+                <p class="text-muted mb-4">У вас еще нет ни одного сохраненного рисунка.</p>
+                <a href="pictures/add" class="btn-profile text-decoration-none d-inline-block">Добавить первый рисунок</a>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+              @for (int i = 0; i < pictures.Count; i++)
+              {
+                  var index = i;
+                  var pic = pictures[i];
+                  <div class="col-6 col-sm-4 col-md-3">
+                    <div class="art-card" @onclick="() => OpenViewer(index)">
+                      <div class="art-thumb">
+                          <img src="@pic.ImagePath" alt="@pic.Title" />
+                      </div>
+                      <div class="art-footer text-center">
+                          <span>@pic.Title</span>
+                      </div>
+                    </div>
+                  </div>
+              }
+            </div>
+        }
+      </div>
+  }
+  else if (pictures != null && pictures.Count > 0)
+  {
+      var currentPic = pictures[currentIndex];
+      <div class="gallery-viewer">
+        @if (pictures.Count > 1)
+        {
+            <button class="nav-btn prev-btn" type="button" @onclick="PrevImage">&#10094;</button>
+            <button class="nav-btn next-btn" type="button" @onclick="NextImage">&#10095;</button>
+        }
+        
+        <div class="viewer-main-content">
+          <div class="viewer-image-area">
+            <img src="@currentPic.ImagePath" alt="@currentPic.Title" />
+            <button class="btn-viewer-close" type="button" @onclick="CloseViewer">Назад к списку</button>
+          </div>
+          
+          <div class="viewer-sidebar d-flex flex-column justify-content-between">
+            <div>
+              <h4 class="fw-bold mb-3">@currentPic.Title</h4>
+              <p class="mb-2"><b>Дата:</b> <span>@currentPic.CreatedAt</span></p>
+              <p class="mb-1"><b>Описание:</b></p>
+              <p class="small text-muted">
+                  @(string.IsNullOrWhiteSpace(currentPic.Description) ? "-" : currentPic.Description)
+              </p>
+            </div>
+
+            <button class="btn btn-danger w-100 rounded-pill py-2 mt-4 fw-bold" @onclick="() => DeletePicture(currentPic.PictureId)">
+                Удалить рисунок
+            </button>
+          </div>
+        </div>
+      </div>
+  }
+
+</main>
+
+@code {
+    private List<PictureViewModel>? pictures;
+    private bool isLoading = true;
+    private bool isViewerOpen = false;
+    private int currentIndex = 0;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var savedEmail = await JS.InvokeAsync<string>("localStorage.getItem", "artfolio-email");
+            if (!string.IsNullOrEmpty(savedEmail))
+            {
+                try
+                {
+                    pictures = await Http.GetFromJsonAsync<List<PictureViewModel>>($"api/pictures?email={Uri.EscapeDataString(savedEmail)}");
+                }
+                catch (Exception)
+                {
+                    pictures = new List<PictureViewModel>();
+                }
+            }
+            else
+            {
+                Navigation.NavigateTo("/sign-in");
+            }
+            
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void OpenViewer(int index)
+    {
+        currentIndex = index;
+        isViewerOpen = true;
+    }
+
+    private void CloseViewer()
+    {
+        isViewerOpen = false;
+    }
+
+    private void NextImage()
+    {
+        if (pictures != null && pictures.Count > 0)
+            currentIndex = (currentIndex + 1) % pictures.Count;
+    }
+
+    private void PrevImage()
+    {
+        if (pictures != null && pictures.Count > 0)
+            currentIndex = (currentIndex - 1 + pictures.Count) % pictures.Count;
+    }
+
+    private async Task DeletePicture(int pictureId)
+    {
+        var response = await Http.DeleteAsync($"api/pictures/{pictureId}");
+        if (response.IsSuccessStatusCode && pictures != null)
+        {
+            pictures.RemoveAll(p => p.PictureId == pictureId);
+            
+            if (pictures.Count == 0)
+            {
+                isViewerOpen = false;
+            }
+            else
+            {
+                currentIndex = currentIndex % pictures.Count;
+            }
+            
+            StateHasChanged();
+        }
+    }
+
+    public class PictureViewModel
+    {
+        public int PictureId { get; set; }
+        public string Title { get; set; } = "";
+        public string? Description { get; set; }
+        public string ImagePath { get; set; } = "";
+        public string CreatedAt { get; set; } = "";
+    }
+}

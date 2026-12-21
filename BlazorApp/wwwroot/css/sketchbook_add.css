@@ -1,0 +1,73 @@
+body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #738fbd 0%, #a8c3d4 30%, #dbd6df 60%, #eec6c7 100%);
+    color: #1a2536;
+    font-family: system-ui, -apple-system, sans-serif;
+    padding-top: 100px !important;
+}
+
+.add-card {
+    width: 100%;
+    max-width: 460px;
+    background-color: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    padding: 35px;
+    border-radius: 35px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.04);
+}
+
+.form-group {
+    text-align: left;
+}
+
+.form-label {
+    color: #1a2536;
+}
+
+.form-control {
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    padding: 10px 14px;
+    background-color: rgba(255, 255, 255, 0.5);
+    color: #1a2536;
+}
+
+    .form-control:focus {
+        background-color: rgba(255, 255, 255, 0.85);
+        border-color: #cc8eb1;
+        box-shadow: 0 0 0 0.25rem rgba(204, 142, 177, 0.15);
+    }
+
+.btn-submit {
+    background-color: #a8c3d4 !important;
+    border: none !important;
+    color: #1a2536 !important;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+    .btn-submit:hover {
+        background-color: #db88a4 !important;
+        color: #ffffff !important;
+    }
+
+.btn-cancel {
+    background-color: #a8c3d4;
+    color: #1a2536;
+    font-weight: 600;
+    border: none;
+    transition: all 0.2s ease;
+    margin-bottom: 10px;
+}
+
+.btn-cancel:hover {
+    background-color: #db88a4;
+    color: #ffffff;
+}
+
+@media (max-width: 576px) {
+    .add-card {
+        padding: 25px 20px;
+        border-radius: 25px;
+    }
+}

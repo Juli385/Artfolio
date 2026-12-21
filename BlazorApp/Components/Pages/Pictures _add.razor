@@ -1,0 +1,143 @@
+﻿@page "/pictures/add"
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject BlazorApp.Services.TokenService TokenService
+@inject BlazorApp.Services.CustomAuthStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+
+<header class="app-header">
+  <div class="header-container">
+    <a href="pictures" class="btn-menu text-decoration-none">&larr; Назад</a>
+    <div class="brand-title"><span>Artfolio</span></div>
+    <a href="profile" class="btn-profile text-decoration-none">Профиль</a>
+  </div>
+</header>
+
+<main class="container flex-grow-1 d-flex justify-content-center align-items-center py-4">
+  <div class="add-card">
+    <h2 class="fs-4 fw-bold mb-4 text-center">Новый рисунок</h2>
+    
+    <form @onsubmit="SavePicture">
+      <div class="form-group mb-3">
+        <label for="pictureFile" class="form-label small fw-bold">Вложить рисунок</label>
+        <InputFile class="form-control" id="pictureFile" OnChange="HandleFileSelected" accept="image/*" required />
+      </div>
+
+      <div class="form-group mb-3">
+        <label for="pictureTitle" class="form-label small fw-bold">Название</label>
+        <input type="text" class="form-control" id="pictureTitle" placeholder="Введите название" @bind="title" required />
+      </div>
+
+      <div class="form-group mb-3">
+        <label for="pictureDate" class="form-label small fw-bold">Дата создания</label>
+        <input type="date" class="form-control" id="pictureDate" @bind="createdAt" required />
+      </div>
+
+      <div class="form-group mb-4">
+        <label for="pictureDesc" class="form-label small fw-bold">Описание <span class="opacity-50 fw-normal">(необязательно)</span></label>
+        <textarea class="form-control" id="pictureDesc" rows="3" placeholder="Описание" @bind="description"></textarea>
+      </div>
+
+      @if (!string.IsNullOrEmpty(errorMessage))
+      {
+          <div class="alert alert-danger p-2 small mb-3 text-center">@errorMessage</div>
+      }
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-submit flex-grow-1 py-2 rounded-pill" disabled="@isSaving">
+            @(isSaving ? "Сохранение..." : "Сохранить работу")
+        </button>
+        <a href="pictures" class="btn btn-cancel py-2 px-4 rounded-pill text-decoration-none">Отмена</a>
+      </div>
+    </form>
+  </div>
+</main>
+
+@code {
+    private string title = "";
+    private DateTime createdAt = DateTime.Now;
+    private string? description = "";
+
+    private string fileName = "";
+    private string fileBase64 = "";
+
+    private string errorMessage = "";
+    private bool isSaving = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var savedToken = await JS.InvokeAsync<string>("localStorage.getItem", "artfolio-token");
+            if (!string.IsNullOrEmpty(savedToken))
+            {
+                TokenService.Token = savedToken;
+                AuthStateProvider.MarkAuthentication();
+                StateHasChanged();
+            }
+            else
+            {
+                Navigation.NavigateTo("/sign-in");
+            }
+        }
+    }
+
+    private async Task HandleFileSelected(InputFileChangeEventArgs e)
+    {
+        errorMessage = "";
+        var file = e.File;
+        if (file != null)
+        {
+            long maxFileSize = 1024 * 1024 * 10; 
+            if (file.Size > maxFileSize)
+            {
+                errorMessage = "Файл слишком большой. Выберите картинку до 10 МБ.";
+                return;
+            }
+
+            fileName = file.Name;
+
+            using var stream = file.OpenReadStream(maxFileSize);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            fileBase64 = Convert.ToBase64String(ms.ToArray());
+        }
+    }
+
+    private async Task SavePicture()
+    {
+        if (string.IsNullOrEmpty(fileBase64))
+        {
+            errorMessage = "Пожалуйста, выберите файл рисунка!";
+            return;
+        }
+
+        isSaving = true;
+        errorMessage = "";
+
+        var savedEmail = await JS.InvokeAsync<string>("localStorage.getItem", "artfolio-email") ?? "";
+
+        var newPic = new
+        {
+            UserEmail = savedEmail,
+            Title = title,
+            Description = description,
+            CreatedAt = createdAt,
+            FileName = fileName,
+            FileBase64 = fileBase64
+        };
+
+        var response = await Http.PostAsJsonAsync("api/pictures", newPic);
+        isSaving = false;
+
+        if (response.IsSuccessStatusCode)
+        {
+            Navigation.NavigateTo("/pictures");
+        }
+        else
+        {
+            var serverError = await response.Content.ReadAsStringAsync();
+            errorMessage = $"Ошибка сервера: {serverError}";
+        }
+    }
+}

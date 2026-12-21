@@ -1,0 +1,83 @@
+﻿@page "/sign-up"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<div class="auth-box text-center">
+    <h3 class="auth-logo">Artfolio</h3>
+    <h2 class="auth-title">Регистрация нового пользователя</h2>
+    
+    <form @onsubmit="RegisterUser">
+        <div class="field-block">
+            <label for="userName" class="form-label">Логин</label>
+            <input type="text" class="form-control w-100" id="userName" placeholder="Логин" @bind="name" required />
+        </div>
+
+        <div class="field-block">
+            <label for="userEmail" class="form-label">Email</label>
+            <input type="email" class="form-control w-100" id="userEmail" placeholder="Почта" @bind="email" required />
+        </div>
+
+        <div class="field-block">
+            <label for="userPassword" class="form-label">Пароль</label>
+            <input type="password" class="form-control w-100" id="userPassword" placeholder="Пароль" minlength="6" @bind="password" required />
+            <div class="field-hint">Придумайте надежный пароль от 6 символов.</div>
+        </div>
+
+        <div class="field-block mb-4">
+            <label for="userPasswordConfirm" class="form-label">Повторите пароль</label>
+            <input type="password" class="form-control w-100" id="userPasswordConfirm" placeholder="Повторите пароль" @bind="passwordConfirm" required />
+        </div>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger p-2 small mb-3">@errorMessage</div>
+        }
+
+        <button type="submit" class="btn btn-submit rounded-pill">Зарегистрироваться</button>
+
+        <div class="switch-block">
+            Уже зарегистрированы? <a href="sign-in" class="switch-link">Войти</a>
+        </div>
+    </form>
+
+    <a href="preview" class="back-link">&larr; Вернуться на главную</a>
+</div>
+
+@code {
+    private string name = "";
+    private string email = "";
+    private string password = "";
+    private string passwordConfirm = "";
+    private string errorMessage = "";
+
+    private async Task RegisterUser()
+    {
+        errorMessage = "";
+
+        if (password != passwordConfirm)
+        {
+            errorMessage = "Пароли не совпадают!";
+            return;
+        }
+
+        var registerDto = new { Email = email, Password = password, Name = name };
+        
+        try
+        {
+            var response = await Http.PostAsJsonAsync("register", registerDto);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Navigation.NavigateTo("/sign-in");
+            }
+            else
+            {
+                errorMessage = "Ошибка регистрации. Проверьте данные.";
+            }
+        }
+        catch (Exception)
+        {
+            errorMessage = "Не удалось связаться с сервером.";
+        }
+    }
+}

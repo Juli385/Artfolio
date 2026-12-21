@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Artfolio/Artfolio.csproj" />
+  <Project Path="BlazorApp/BlazorApp.csproj" Id="2ef3c14a-b71e-4349-8e55-c1b645621879" />
+</Solution>

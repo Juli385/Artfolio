@@ -1,0 +1,75 @@
+﻿@page "/sign-in"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject BlazorApp.Services.TokenService TokenService
+@inject BlazorApp.Services.CustomAuthStateProvider AuthStateProvider
+
+<div class="auth-box text-center">
+    <h3 class="auth-logo">Artfolio</h3>
+    <h2 class="auth-title">Вход в систему</h2>
+    
+    <form @onsubmit="LoginUser">
+        <div class="field-block">
+            <label for="userEmail" class="form-label">Email</label>
+            <input type="email" class="form-control" id="userEmail" placeholder="Почта" @bind="email" required />
+        </div>
+        
+        <div class="field-block mb-4">
+            <label for="userPassword" class="form-label">Пароль</label>
+            <input type="password" class="form-control" id="userPassword" placeholder="Пароль" @bind="password" required />
+        </div>
+        
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger p-2 small mb-3">@errorMessage</div>
+        }
+
+        <button type="submit" class="btn btn-submit rounded-pill">Войти</button>
+        
+        <div class="switch-block">
+            Еще нет аккаунта? <a href="sign-up" class="switch-link">Создать аккаунт</a>
+        </div>
+    </form>
+    
+    <a href="index" class="back-link">&larr; Вернуться на главную</a>
+</div>
+
+@code {
+    private string email = "";
+    private string password = "";
+    private string errorMessage = "";
+
+   @inject IJSRuntime JS
+
+    private async Task LoginUser()
+    {
+        errorMessage = "";
+        var loginDto = new { Email = email, Password = password };
+        var response = await Http.PostAsJsonAsync("login", loginDto);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var result = await response.Content.ReadFromJsonAsync<LoginResponse>();
+            if (result != null && !string.IsNullOrEmpty(result.Token))
+            {
+                TokenService.Token = result.Token;
+                
+                await JS.InvokeVoidAsync("localStorage.setItem", "artfolio-token", result.Token);
+                await JS.InvokeVoidAsync("localStorage.setItem", "artfolio-email", email); 
+                
+                AuthStateProvider.MarkAuthentication();
+                Navigation.NavigateTo("/menu");
+            }
+        }
+        else
+        {
+            errorMessage = "Неверный email или пароль.";
+        }
+    }
+
+    private class LoginResponse
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("token")]
+        public string Token { get; set; } = null!;
+    }
+}

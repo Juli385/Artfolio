@@ -1,0 +1,91 @@
+﻿@page "/menu"
+@inject IJSRuntime JS
+
+<header class="app-header">
+  <div class="header-container">
+    <button class="btn-menu" type="button" data-bs-toggle="offcanvas" data-bs-target="#leftSidebar">
+      <svg xmlns="http://w3.org" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+        <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/>
+      </svg>
+    </button>
+    <div class="brand-title"><span>Artfolio</span></div>
+    <div><a href="profile" class="btn-profile text-decoration-none">Профиль</a></div>
+  </div>
+</header>
+
+<div class="offcanvas offcanvas-start text-dark" tabindex="-1" id="leftSidebar">
+  <div class="offcanvas-header border-bottom">
+    <h5 class="fw-bold m-0">Меню</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body">
+    <nav class="nav flex-column nav-pills gap-2">
+      <a class="nav-link active text-start" href="menu">Главное</a>
+      <a class="nav-link text-start" href="pictures">Рисунки</a>
+      <a class="nav-link text-start" href="sketchbooks">Скетчбуки</a>
+      <a class="nav-link text-start" href="profile">Профиль</a>
+      <a class="nav-link text-start" href="settings">Настройки</a>
+    </nav>
+  </div>
+</div>
+<main style="display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 140px); width: 100%; padding: 20px;">
+  <div style="display: flex ; flex-direction: row; justify-content: center ; align-items: center; gap: 50px ; flex-wrap: wrap; width: 100%;">
+    
+    <a href="pictures" class="menu-card text-decoration-none">
+      <div class="card-icon">
+        <svg xmlns="http://w3.org" fill="currentColor" viewBox="0 0 16 16">
+          <path d="M4.502 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3"/>
+          <path d="M14.002 13a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2V5A2 2 0 0 1 2 3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-1.998 2M14 2H4a1 1 0 0 0-1 1h9.002a2 2 0 0 1 2 2v7A1 1 0 0 0 15 11V3a1 1 0 0 0-1-1M2.002 4a1 1 0 0 0-1 1v8l2.646-2.354a.5.5 0 0 1 .63-.062l2.66 1.773 3.71-3.71a.5.5 0 0 1 .577-.094l1.777 1.947V5a1 1 0 0 0-1-1z"/>
+        </svg>
+      </div>
+      <div class="card-footer">
+        <span class="card-title">Рисунки</span>
+        <span class="card-arrow">→</span>
+      </div>
+    </a>
+
+    <a href="sketchbooks" class="menu-card text-decoration-none">
+      <div class="card-icon">
+        <svg xmlns="http://w3.org" fill="currentColor" viewBox="0 0 16 16">
+          <path d="M1 2.828c.885-.37 2.154-.769 3.388-.893 1.33-.134 2.458.063 3.112.752v9.746c-.935-.53-2.12-.603-3.213-.493-1.18.12-2.37.461-3.287.811zm7.5-.141c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388.893v9.923c-.918-.35-2.107-.692-3.287-.81-1.094-.111-2.278-.039-3.213.492zM8 1.783C7.015.936 5.587.81 4.287.94c-1.514.153-3.042.672-3.994 1.105A.5.5 0 0 0 0 2.5v11a.5.5 0 0 0 .707.455c.882-.4 2.303-.881 3.68-1.02 1.409-.142 2.59.087 3.223.877a.5.5 0 0 0 .78 0c.633-.79 1.814-1.019 3.222-.877 1.378.139 2.8.62 3.681 1.02A.5.5 0 0 0 16 13.5v-11a.5.5 0 0 0-.293-.455c-.952-.433-2.48-.952-3.994-1.105C10.413.809 8.985.936 8 1.783"/>
+        </svg>
+      </div>
+      <div class="card-footer">
+        <span class="card-title">Скетчбуки</span>
+        <span class="card-arrow">→</span>
+      </div>
+    </a>
+
+    <AuthorizeView Roles="Admin">
+        <Authorized>
+          <a href="admin/users" class="menu-card text-decoration-none" style="background-color: #eec6c7 !important;">
+            <div class="card-icon">
+              <svg xmlns="http://w3.org" fill="currentColor" class="bi bi-people-fill" viewBox="0 0 16 16">
+                <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.25 0 1 0 0-5 2.5 2.25 0 0 0 0 5"/>
+              </svg>
+            </div>
+            <div class="card-footer">
+              <span class="card-title">Пользователи</span>
+              <span class="card-arrow">→</span>
+            </div>
+          </a>
+        </Authorized>
+    </AuthorizeView>
+
+  </div>
+</main>
+
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var savedToken = await JS.InvokeAsync<string>("localStorage.getItem", "artfolio-token");
+            if (!string.IsNullOrEmpty(savedToken))
+            {
+                StateHasChanged();
+            }
+        }
+    }
+}

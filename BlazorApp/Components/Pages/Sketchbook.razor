@@ -1,0 +1,309 @@
+﻿@page "/sketchbooks"
+@rendermode InteractiveServer
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+<header class="app-header">
+  <div class="header-container">
+    <button class="btn-menu" type="button" data-bs-toggle="offcanvas" data-bs-target="#leftSidebar">
+      <svg xmlns="http://w3.org" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+        <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/>
+      </svg>
+    </button>
+    
+    <div class="brand-title flex-column gap-0">
+      <span>Artfolio</span>
+      <span class="fs-6 text-uppercase fw-bold opacity-75">
+          @(selectedBook == null ? "Мои скетчбуки" : selectedBook.Title)
+      </span>
+    </div>
+    
+    @if (selectedBook == null)
+    {
+        <a href="sketchbooks/add" class="btn-profile text-decoration-none">Создать</a>
+    }
+    else
+    {
+        <button class="btn-profile border-0" @onclick="() => showAddPageModal = true">+ Страница</button>
+    }
+  </div>
+</header>
+
+<div class="offcanvas offcanvas-start text-dark" tabindex="-1" id="leftSidebar">
+  <div class="offcanvas-header border-bottom">
+    <h5 class="fw-bold m-0">Меню</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body">
+    <nav class="nav flex-column nav-pills gap-2">
+      <a class="nav-link text-start" href="menu">Главное</a>
+      <a class="nav-link text-start" href="pictures">Рисунки</a>
+      <a class="nav-link active text-start" href="sketchbooks">Скетчбуки</a>
+      <a class="nav-link text-start" href="profile">Профиль</a>
+      <a class="nav-link text-start" href="settings">Настройки</a>
+    </nav>
+  </div>
+</div>
+
+<main class="container py-4 flex-grow-1 position-relative">
+  
+  @if (selectedBook == null)
+  {
+      @if (isLoading)
+      {
+          <div class="alert alert-light text-center">Загрузка скетчбуков...</div>
+      }
+      else if (sketchbooks == null || sketchbooks.Count == 0)
+      {
+          <div class="empty-box text-center mx-auto p-5">
+              <h4 class="fw-bold mb-2">Скетчбуков пока нет</h4>
+              <p class="text-muted mb-4">Создайте свой первый альбом для зарисовок и идей.</p>
+              <a href="sketchbooks/add" class="btn-profile text-decoration-none d-inline-block">Создать первый скетчбук</a>
+          </div>
+      }
+      else
+      {
+          <div class="row g-4">
+            @foreach (var book in sketchbooks)
+            {
+                <div class="col-6 col-sm-4 col-md-3">
+                  <div class="sketchbook-card" @onclick="() => OpenBook(book)">
+                    <div class="sketchbook-cover">
+                        <img src="@book.CoverPath" alt="@book.Title" />
+                    </div>
+                    <div class="sketchbook-footer text-center">
+                        <span>@book.Title</span>
+                    </div>
+                  </div>
+                </div>
+            }
+          </div>
+      }
+  }
+  else
+  {
+      var leftPage = pages.ElementAtOrDefault(spreadIndex);
+      var rightPage = pages.ElementAtOrDefault(spreadIndex + 1);
+
+      <div class="position-relative">
+          @if (spreadIndex > 0)
+          {
+              <button class="nav-btn prev-btn" type="button" @onclick="PrevSpread">&#10094;</button>
+          }
+          @if (spreadIndex + 2 < pages.Count)
+          {
+              <button class="nav-btn" style="right: 15px;" type="button" @onclick="NextSpread">&#10095;</button>
+          }
+
+          <div class="book-spread">
+              <div class="book-page book-page-left">
+                  @if (leftPage != null && leftPage.Picture != null)
+                  {
+                      <div class="text-center">
+                          <h5 class="fw-bold m-0">@leftPage.Picture.Title</h5>
+                          <small class="text-muted">@leftPage.Picture.CreatedAt</small>
+                      </div>
+                      <div class="page-art-area">
+                          <img src="@leftPage.Picture.ImagePath" alt="@leftPage.Picture.Title" />
+                      </div>
+                      <div class="d-flex justify-content-between align-items-center">
+                          <span class="page-number">Стр. @leftPage.PageNumber</span>
+                          <small class="text-muted text-truncate" style="max-width: 250px;">@leftPage.Picture.Description</small>
+                      </div>
+                  }
+                  else
+                  {
+                      <div class="m-auto text-center text-muted">
+                          <p class="mb-2">Эта страница пока пуста</p>
+                          <button class="btn btn-sm btn-outline-dark rounded-pill" @onclick="() => showAddPageModal = true">Добавить рисунок</button>
+                      </div>
+                  }
+              </div>
+
+              <div class="book-page book-page-right">
+                  @if (rightPage != null && rightPage.Picture != null)
+                  {
+                      <div class="text-center">
+                          <h5 class="fw-bold m-0">@rightPage.Picture.Title</h5>
+                          <small class="text-muted">@rightPage.Picture.CreatedAt</small>
+                      </div>
+                      <div class="page-art-area">
+                          <img src="@rightPage.Picture.ImagePath" alt="@rightPage.Picture.Title" />
+                      </div>
+                      <div class="d-flex justify-content-between align-items-center">
+                          <small class="text-muted text-truncate" style="max-width: 250px;">@rightPage.Picture.Description</small>
+                          <span class="page-number">Стр. @rightPage.PageNumber</span>
+                      </div>
+                  }
+                  else
+                  {
+                      <div class="m-auto text-center text-muted">
+                          <p class="mb-2">Следующая страница пуста</p>
+                          <button class="btn btn-sm btn-outline-dark rounded-pill" @onclick="() => showAddPageModal = true">Добавить рисунок</button>
+                      </div>
+                  }
+              </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mt-3 mx-auto" style="max-width: 1000px;">
+              <button class="btn-menu border-0" @onclick="CloseBook">&larr; Закрыть скетчбук</button>
+              <button class="btn btn-danger rounded-pill px-4" @onclick="() => DeleteSketchbook(selectedBook.SketchbookID)">Удалить скетчбук</button>
+          </div>
+      </div>
+  }
+
+  @if (showAddPageModal)
+  {
+      <div class="modal d-block" style="background: rgba(0,0,0,0.5);">
+          <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content rounded-4 p-3 border-0 shadow">
+                  <div class="modal-header border-0">
+                      <h5 class="modal-title fw-bold">Новая страница в «@selectedBook?.Title»</h5>
+                      <button type="button" class="btn-close" @onclick="() => showAddPageModal = false"></button>
+                  </div>
+                  <div class="modal-body">
+                      <form @onsubmit="AddPageToBook">
+                          <div class="mb-3">
+                              <label class="form-label small fw-bold">Выберите рисунок</label>
+                              <InputFile class="form-control" OnChange="HandlePageFile" accept="image/*" required />
+                          </div>
+                          <div class="mb-3">
+                              <label class="form-label small fw-bold">Название на странице</label>
+                              <input type="text" class="form-control" @bind="newPageTitle" required />
+                          </div>
+                          <div class="mb-3">
+                              <label class="form-label small fw-bold">Заметка (необязательно)</label>
+                              <textarea class="form-control" rows="2" @bind="newPageDesc"></textarea>
+                          </div>
+                          <button type="submit" class="btn-profile w-100 border-0 py-2" disabled="@isSavingPage">
+                              @(isSavingPage ? "Сохранение..." : "Вклеить на страницу")
+                          </button>
+                      </form>
+                  </div>
+              </div>
+          </div>
+      </div>
+  }
+
+</main>
+
+@code {
+    private List<SketchbookViewModel>? sketchbooks;
+    private SketchbookViewModel? selectedBook;
+    private List<PageViewModel> pages = new();
+    
+    private bool isLoading = true;
+    private int spreadIndex = 0;
+
+    private bool showAddPageModal = false;
+    private bool isSavingPage = false;
+    private string newPageTitle = "";
+    private string? newPageDesc = "";
+    private string pageFileName = "";
+    private string pageFileBase64 = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var savedEmail = await JS.InvokeAsync<string>("localStorage.getItem", "artfolio-email");
+            if (!string.IsNullOrEmpty(savedEmail))
+            {
+                try
+                {
+                    sketchbooks = await Http.GetFromJsonAsync<List<SketchbookViewModel>>($"api/sketchbooks?email={Uri.EscapeDataString(savedEmail)}");
+                }
+                catch (Exception)
+                {
+                    sketchbooks = new List<SketchbookViewModel>();
+                }
+            }
+            else
+            {
+                Navigation.NavigateTo("/sign-in");
+            }
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task OpenBook(SketchbookViewModel book)
+    {
+        selectedBook = book;
+        spreadIndex = 0;
+        pages = await Http.GetFromJsonAsync<List<PageViewModel>>($"api/sketchbooks/{book.SketchbookID}/pages") ?? new();
+    }
+    private void CloseBook()
+    {
+        selectedBook = null;
+        pages.Clear();
+    }
+    private void NextSpread() => spreadIndex += 2;
+    private void PrevSpread() => spreadIndex = Math.Max(0, spreadIndex - 2);
+    private async Task HandlePageFile(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file != null)
+        {
+            pageFileName = file.Name;
+            using var stream = file.OpenReadStream(1024 * 1024 * 10);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            pageFileBase64 = Convert.ToBase64String(ms.ToArray());
+        }
+    }
+    private async Task AddPageToBook()
+    {
+        if (selectedBook == null || string.IsNullOrEmpty(pageFileBase64)) return;
+        isSavingPage = true;
+        var response = await Http.PostAsJsonAsync($"api/sketchbooks/{selectedBook.SketchbookID}/pages", new
+        {
+            Title = newPageTitle,
+            Description = newPageDesc,
+            FileName = pageFileName,
+            FileBase64 = pageFileBase64
+        });
+        if (response.IsSuccessStatusCode)
+        {
+            showAddPageModal = false;
+            newPageTitle = "";
+            newPageDesc = "";
+            pageFileBase64 = "";
+            pages = await Http.GetFromJsonAsync<List<PageViewModel>>($"api/sketchbooks/{selectedBook.SketchbookID}/pages") ?? new();
+
+        }
+        isSavingPage = false;
+    }
+    private async Task DeleteSketchbook(int sketchbookId)
+    {
+        var response = await Http.DeleteAsync($"api/sketchbooks/{sketchbookId}");
+        if (response.IsSuccessStatusCode && sketchbooks != null)
+        {
+            sketchbooks.RemoveAll(b => b.SketchbookID == sketchbookId);
+            CloseBook();
+        }
+    }
+    public class SketchbookViewModel
+    {
+        public int SketchbookID { get; set; }
+        public string Title { get; set; } = "";
+        public string? Description { get; set; }
+        public string CoverPath { get; set; } = "";
+        public string CreatedAt { get; set; } = "";
+    }
+    public class PageViewModel
+    {
+        public int Id { get; set; }
+        public int PageNumber { get; set; }
+        public PictureInfo? Picture { get; set; }
+    }
+    public class PictureInfo
+    {
+        public int PictureId { get; set; }
+        public string Title { get; set; } = "";
+        public string? Description { get; set; }
+        public string ImagePath { get; set; } = "";
+        public string CreatedAt { get; set; } = "";
+    }
+}

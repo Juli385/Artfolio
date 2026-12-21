@@ -1,0 +1,6 @@
+@Artfolio_HostAddress = http://localhost:5282
+
+GET {{Artfolio_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
